@@ -446,7 +446,6 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
       <div class="nav-item" onclick="switchTab('accounts')"><i class="ti ti-building-bank"></i><span class="nav-item-label">Accounts</span></div>
       <div class="nav-item" onclick="switchTab('bills')"><i class="ti ti-file-invoice"></i><span class="nav-item-label">Bills</span></div>
       <div class="nav-item" onclick="switchTab('receivables')"><i class="ti ti-cash-banknote"></i><span class="nav-item-label">Receivables</span></div>
-      <div class="nav-item" onclick="switchTab('tasks')"><i class="ti ti-checklist"></i><span class="nav-item-label">Tasks</span></div>
       <div class="nav-group"></div>
       <div class="nav-item" onclick="switchTab('monthly')"><i class="ti ti-calendar"></i><span class="nav-item-label">Monthly</span></div>
       <div class="nav-item" onclick="switchTab('charts')"><i class="ti ti-chart-bar"></i><span class="nav-item-label">Charts</span></div>
@@ -579,42 +578,6 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
     <div id="historyEmpty" class="empty" style="display:none"><div class="empty-icon"><i class="ti ti-search" style="font-size:32px;color:var(--mu2)"></i></div><p>No transactions match your filters.</p></div>
   </div>
 
-  <div class="page" id="tab-tasks">
-    <div class="section-title">Tasks &amp; Ideas</div>
-    <div class="section-sub">Jot down plans or ideas. Tick when done — they move to the archive with a completion date.</div>
-
-    <div class="task-input-row">
-      <input type="text" id="taskSubject" placeholder="Task or idea…" onkeydown="if(event.key==='Enter'){event.preventDefault();addTask();}"/>
-      <button class="btn-primary" onclick="addTask()" style="flex-shrink:0"><i class="ti ti-plus"></i> Add</button>
-    </div>
-    <div id="taskNotesToggle" style="margin-bottom:16px">
-      <button class="btn-tiny" onclick="toggleTaskNotes()" id="taskNotesBtn">+ Add notes</button>
-      <div class="task-add-notes" id="taskNotesArea">
-        <textarea id="taskNotes" rows="3" placeholder="Optional notes, details, or extra context…" style="margin-top:8px;font-size:13px;resize:vertical"></textarea>
-      </div>
-    </div>
-
-    <div class="task-section-hdr">Active</div>
-    <div class="task-list" id="taskListActive"></div>
-    <div id="taskActiveEmpty" style="font-size:13px;color:var(--mu);font-style:italic;padding:14px 0">No active tasks.</div>
-
-    <div class="task-section-hdr" style="margin-top:24px">
-      <div class="task-archive-header">
-        <span>Archived</span>
-        <div class="task-archive-filters">
-          <select id="taskArchiveFilter" onchange="renderTaskArchiveFilter()" style="font-size:11px;padding:3px 8px;border:1px solid var(--bd);border-radius:2px;background:var(--surface)">
-            <option value="">All time</option>
-          </select>
-          <button class="btn-tiny" onclick="toggleArchiveCollapse()" id="archiveToggleBtn">Hide</button>
-        </div>
-      </div>
-    </div>
-    <div id="taskArchiveWrap">
-      <div class="task-list" id="taskListArchive"></div>
-      <div id="taskArchiveEmpty" style="font-size:13px;color:var(--mu);font-style:italic;padding:14px 0">No archived tasks yet.</div>
-    </div>
-  </div>
-
   <div class="page" id="tab-monthly">
     <div class="section-title">Monthly Summary</div>
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
@@ -634,6 +597,13 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
     <div class="section-title">Charts &amp; Visuals</div>
     <div class="chart-filters">
       <select id="chartsYearSelect" class="year-select" onchange="onYearChange('charts')"></select>
+      <select id="chartsMonthFilter" onchange="renderCharts()" style="font-size:12px;padding:6px 10px">
+        <option value="">All months</option>
+        <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option>
+        <option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option>
+        <option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option>
+        <option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+      </select>
       <select id="chartsTypeFilter" onchange="renderCharts()" style="font-size:12px;padding:6px 10px">
         <option value="both">Income &amp; Expenses</option>
         <option value="expense">Expenses only</option>
@@ -888,12 +858,39 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
         <div class="form-group"><label>Account Number</label><input type="text" id="acctNumber" placeholder="e.g. 1234567890"/></div>
         <div class="form-group"><label>Branch</label><input type="text" id="acctBranch" placeholder="e.g. Westlands Branch"/></div>
         <div class="form-group"><label id="acctOpenBalLabel">Opening Balance (Kshs)</label><input type="number" id="acctOpenBal" placeholder="0" step="0.01"/></div>
+        <div class="form-group"><label>Accrual Frequency <span style="color:var(--mu);font-weight:400">(investments)</span></label>
+          <select id="acctAccrual">
+            <option value="daily">Daily (e.g. MMF, Ziidi)</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="annually">Annually</option>
+          </select>
+        </div>
         <div class="form-group" style="grid-column:1/-1"><label>Notes</label><input type="text" id="acctNotes" placeholder="Optional notes"/></div>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('modalAccount')">Cancel</button>
       <button class="btn-primary" onclick="confirmSaveAccount()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalReconcile">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Reconcile <span id="reconAcctName"></span></div><button class="modal-close" onclick="closeModal('modalReconcile')">&times;</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="reconAcct"/>
+      <div style="font-size:13px;color:var(--mu);margin-bottom:14px">
+        App balance: <strong id="reconAppBal" style="color:var(--ink)"></strong>
+        <span id="reconPeriodNote" style="display:block;margin-top:4px"></span>
+      </div>
+      <div class="form-group"><label>Actual balance from statement (Kshs)</label><input type="number" id="reconActual" step="0.01" placeholder="e.g. 5200"/></div>
+      <div id="reconPreview" style="display:none;margin-top:12px;padding:12px 14px;background:#e8f5ec;border-left:3px solid var(--ok);font-size:13px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal('modalReconcile')">Cancel</button>
+      <button class="btn-primary" onclick="confirmReconcile()">Reconcile</button>
     </div>
   </div>
 </div>
@@ -931,6 +928,7 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
         <div class="form-group"><label>Category</label>
           <select id="billCategory"><option value="">— Select —</option></select>
         </div>
+        <div class="form-group" style="grid-column:1/-1"><label>SMS Keywords <span style="color:var(--mu);font-weight:400">(comma-separated — auto-detect this bill in pasted messages)</span></label><input type="text" id="billKeywords" placeholder="e.g. KPLC, token, prepaid"/></div>
         <div class="form-group" style="grid-column:1/-1"><label>Notes</label><input type="text" id="billNotes" placeholder="Optional — payee number, reference etc."/></div>
       </div>
     </div>
@@ -950,6 +948,12 @@ td.pay-method{font-size:12px;color:var(--mu);white-space:nowrap}
       <div class="form-group" style="margin-bottom:14px"><label>Amount Paid (Kshs)</label><input type="number" id="markPaidAmount" step="0.50"/></div>
       <div class="form-group" style="margin-bottom:14px"><label>Payment Method</label><select id="markPaidMethod"><option value="">—</option></select></div>
       <div class="form-group"><label>Ref. Code <span style="color:var(--mu);font-weight:400">(optional)</span></label><input type="text" id="markPaidRef"/></div>
+      <div id="markPaidLinkSuggestion" style="display:none;margin-top:14px;padding:12px 14px;background:#fdf5e6;border-left:3px solid var(--warn);font-size:13px">
+        <div style="font-weight:700;margin-bottom:6px"><i class="ti ti-alert-triangle"></i> Possible existing expense found</div>
+        <div id="markPaidLinkDetails" style="color:var(--mu);margin-bottom:10px"></div>
+        <input type="hidden" id="markPaidLinkExpId"/>
+        <button class="btn-tiny" onclick="confirmMarkBillPaid(true)" style="background:var(--ok);color:#fff;border-color:var(--ok)"><i class="ti ti-link"></i> Link that expense (no new entry)</button>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeModal('modalMarkBillPaid')">Cancel</button>
@@ -1686,9 +1690,9 @@ async function saveTransaction(){
   if(!date||!cat||!amt||amt<=0){showToast("Fill in Date, Category and Amount","error");return;}
   if(refCode&&!editId&&refCodeExists(refCode)){showToast("Duplicate — Ref. Code already exists","error");return;}
   if(refCode&&editId&&refCodeExists(refCode,editId)){showToast("Duplicate — Ref. Code already exists on another entry","error");return;}
-  // Warn (not block) if payment method is missing
-  const payVal=logMode==='expense'?document.getElementById('fPayment').value:(document.getElementById('fPayment')||{}).value||'';
-  if(!payVal)showToast("⚠ No payment method selected — consider adding one","warn");
+  // Payment method is required — accounts/balances depend on it
+  const payVal=(document.getElementById('fPayment')||{}).value||'';
+  if(!payVal){showToast("Payment method is required","error");return;}
 
   const btn=document.getElementById('btnSave');
   btn.disabled=true;
@@ -1915,6 +1919,7 @@ function renderAccounts(){
     const liabBadge=section==='liability'?`<span style="font-size:10px;background:#fdf0f0;color:var(--danger);padding:2px 8px;border-radius:2px;font-weight:700">LIABILITY</span><br>`:'';
     return `<div class="acct-card ${colorClass}">
       <div class="acct-actions">
+        ${section==='investment'?`<button class="acct-btn" onclick="openReconcile('${escapeAttr(m)}')" title="Reconcile to statement"><i class="ti ti-scale"></i></button>`:''}
         <button class="acct-btn" onclick="openEditAccount('${escapeAttr(m)}')" title="Edit"><i class="ti ti-pencil"></i></button>
         <button class="acct-btn" onclick="deleteAccount('${escapeAttr(m)}')" title="Delete"><i class="ti ti-trash"></i></button>
       </div>
@@ -2469,12 +2474,18 @@ function renderCharts(){
   const typeFilter=(document.getElementById('chartsTypeFilter')||{}).value||'both';
   const catFilter=(document.getElementById('chartsCatFilter')||{}).value||'';
   const acctFilter=(document.getElementById('chartsAccountFilter')||{}).value||'';
+  const monthFilter=(document.getElementById('chartsMonthFilter')||{}).value; // '' = all, '0'-'11' = specific month
 
   const gridCol='#ece9e3';
   const tickCol='#6b6b6b';
 
   let yearExp=state.expenses.filter(e=>new Date(e.date+'T00:00:00').getFullYear()===ty);
   let yearInc=state.income.filter(i=>new Date(i.date+'T00:00:00').getFullYear()===ty);
+  if(monthFilter!==''){
+    const mf=parseInt(monthFilter);
+    yearExp=yearExp.filter(e=>new Date(e.date+'T00:00:00').getMonth()===mf);
+    yearInc=yearInc.filter(i=>new Date(i.date+'T00:00:00').getMonth()===mf);
+  }
   if(catFilter)yearExp=yearExp.filter(e=>e.category===catFilter);
   if(acctFilter){yearExp=yearExp.filter(e=>e.paymentMethod===acctFilter);yearInc=yearInc.filter(i=>i.paymentMethod===acctFilter);}
 
@@ -2486,7 +2497,7 @@ function renderCharts(){
   if(sorted.length){
     charts.chartTopItems=new Chart(document.getElementById('chartTopItems'),{
       type:'bar',
-      data:{labels:sorted.map(s=>s[0]),datasets:[{label:'Total '+ty,data:sorted.map(s=>s[1]),backgroundColor:CAT_COLORS.slice(0,sorted.length),borderRadius:6}]},
+      data:{labels:sorted.map(s=>s[0]),datasets:[{label:monthFilter!==''?MONTHS_SHORT[parseInt(monthFilter)]+' '+ty:'Total '+ty,data:sorted.map(s=>s[1]),backgroundColor:CAT_COLORS.slice(0,sorted.length),borderRadius:6}]},
       options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'Kshs '+v.toLocaleString(),color:tickCol},grid:{color:gridCol}},y:{grid:{display:false},ticks:{font:{size:11},color:tickCol}}}}
     });
   }
@@ -2616,7 +2627,7 @@ function switchTab(name){
   document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));
   const pg=document.getElementById('tab-'+name);
   if(pg)pg.classList.add('active');
-  const tabs=['dashboard','drafts','log','history','accounts','tasks','monthly','charts','settings'];
+  const tabs=['dashboard','drafts','log','history','accounts','monthly','charts','settings'];
   const idx=tabs.indexOf(name);
   const navItems=document.querySelectorAll('.nav-item');
   // Map tab name to correct nav-item index (skipping group dividers/labels)
@@ -2629,7 +2640,6 @@ function switchTab(name){
   if(name==='charts'){populateYearSelects();setTimeout(renderCharts,50);}
   if(name==='dashboard')setTimeout(renderDashCharts,50);
   if(name==='accounts'){renderAccounts();renderPayees();}
-  if(name==='tasks'){renderTasks();}
   if(name==='monthly'){populateYearSelects();renderMonthGrid();renderMonthSelect();renderMonthDetail();}
   if(name==='history'){renderHistory();populateFilterCats();}
   if(name==='bills'){renderBills();}
@@ -2840,6 +2850,22 @@ async function handlePhotoUpload(ev){
 }
 
 // ============== SMS PARSER + DRAFTS ==============
+
+// Map a parsed payment hint (e.g. "Mobile (M-Pesa)") to the user's actual account name
+function matchAccountFromHint(hint,fullText){
+  if(!state.paymentMethods.length)return '';
+  const hay=(hint+' '+(fullText||'')).toUpperCase();
+  // Score each account: does its name (or distinctive words in it) appear in the hint/SMS?
+  let best='',bestScore=0;
+  for(const m of state.paymentMethods){
+    const words=m.toUpperCase().replace(/[()\-]/g,' ').split(/\s+/).filter(w=>w.length>=3);
+    let score=0;
+    for(const w of words)if(hay.includes(w))score+=w.length; // longer word match = stronger
+    if(score>bestScore){best=m;bestScore=score;}
+  }
+  return bestScore>0?best:'';
+}
+
 function parseSMS(text){
   const t=(text||'').trim();if(!t)return null;
   const out={
@@ -2899,9 +2925,17 @@ function parseSMS(text){
   }
 
   // ---- Payment method ----
-  if(isMpesa){out.paymentMethod='Mobile (M-Pesa)';out.confidence.paymentMethod='high';}
-  else if(isAirtel){out.paymentMethod='Mobile (Airtel)';out.confidence.paymentMethod='high';}
-  else if(isEquity||isKCB||isCoop){out.paymentMethod='Bank Transfer';out.confidence.paymentMethod='med';}
+  let payHint='';
+  if(isMpesa){payHint='M-Pesa Mobile';out.confidence.paymentMethod='high';}
+  else if(isAirtel){payHint='Airtel Mobile';out.confidence.paymentMethod='high';}
+  else if(isEquity){payHint='Equity Bank';out.confidence.paymentMethod='med';}
+  else if(isKCB){payHint='KCB Bank';out.confidence.paymentMethod='med';}
+  else if(isCoop){payHint='Coop Co-op Bank';out.confidence.paymentMethod='med';}
+  if(payHint){
+    const matched=matchAccountFromHint(payHint,t);
+    out.paymentMethod=matched||payHint; // fall back to hint text if no account matches
+    if(!matched)out.confidence.paymentMethod='low';
+  }
 
   // ---- Recipient ----
   let recipient='',isReceived=false,isWithdraw=false;
@@ -3192,208 +3226,6 @@ async function discardDraft(id){
   await saveData(false);refreshAll();
 }
 
-// ============== TASKS ==============
-const TASKS_FILE='onyiego_tasks.json';
-let tasksFileId=null;
-
-async function loadTasksFromDrive(){
-  try{
-    const folderId=await ensureFolder();
-    const items=await gFetch(`/me/drive/items/${folderId}/children`);
-    const found=items.value.find(f=>f.name===TASKS_FILE);
-    if(found){
-      tasksFileId=found.id;
-      const resp=await fetch(found['@microsoft.graph.downloadUrl']);
-      return await resp.json();
-    }
-    return [];
-  }catch(e){
-    console.warn('Tasks load failed, using localStorage cache',e);
-    try{return JSON.parse(localStorage.getItem('onyiego_tasks_cache')||'[]');}catch{return[];}
-  }
-}
-
-async function saveTasksToDrive(tasks){
-  try{
-    const folderId=await ensureFolder();
-    const body=JSON.stringify(tasks);
-    if(tasksFileId){
-      await fetch(`${GRAPH}/me/drive/items/${tasksFileId}/content`,{method:'PUT',headers:{Authorization:`Bearer ${await getToken()}`,'Content-Type':'application/json'},body});
-    }else{
-      const r=await fetch(`${GRAPH}/me/drive/items/${folderId}:/${encodeURIComponent(TASKS_FILE)}:/content`,{method:'PUT',headers:{Authorization:`Bearer ${await getToken()}`,'Content-Type':'application/json'},body});
-      const j=await r.json();tasksFileId=j.id;
-    }
-    try{localStorage.setItem('onyiego_tasks_cache',body);}catch{}
-  }catch(e){
-    console.warn('Tasks save to OneDrive failed, saved locally',e);
-    try{localStorage.setItem('onyiego_tasks_cache',JSON.stringify(tasks));}catch{}
-    showToast('Task saved locally — will sync when online','warn');
-  }
-}
-
-function toggleTaskNotes(){
-  const area=document.getElementById('taskNotesArea');
-  const btn=document.getElementById('taskNotesBtn');
-  const showing=area.classList.toggle('show');
-  btn.textContent=showing?'− Hide notes':'+ Add notes';
-  if(showing)setTimeout(()=>document.getElementById('taskNotes').focus(),50);
-}
-
-async function addTask(){
-  const subjectEl=document.getElementById('taskSubject');
-  const notesEl=document.getElementById('taskNotes');
-  const subject=(subjectEl.value||'').trim();
-  if(!subject){subjectEl.focus();return;}
-  const tasks=await loadTasksFromDrive();
-  tasks.unshift({id:Date.now().toString(),subject,notes:(notesEl.value||'').trim(),done:false,createdAt:new Date().toISOString(),doneAt:null});
-  await saveTasksToDrive(tasks);
-  subjectEl.value='';notesEl.value='';
-  document.getElementById('taskNotesArea').classList.remove('show');
-  document.getElementById('taskNotesBtn').textContent='+ Add notes';
-  subjectEl.focus();
-  renderTasksFromData(tasks);
-}
-
-async function completeTask(id){
-  const tasks=await loadTasksFromDrive();
-  const t=tasks.find(x=>x.id===id);if(!t)return;
-  t.done=true;t.doneAt=new Date().toISOString();
-  await saveTasksToDrive(tasks);renderTasksFromData(tasks);
-}
-
-async function uncompleteTask(id){
-  const tasks=await loadTasksFromDrive();
-  const t=tasks.find(x=>x.id===id);if(!t)return;
-  t.done=false;t.doneAt=null;
-  await saveTasksToDrive(tasks);renderTasksFromData(tasks);
-}
-
-async function deleteTask(id){
-  if(!confirm('Delete this task?'))return;
-  const tasks=(await loadTasksFromDrive()).filter(t=>t.id!==id);
-  await saveTasksToDrive(tasks);renderTasksFromData(tasks);
-}
-
-async function renderTasks(){
-  const tasks=await loadTasksFromDrive();
-  renderTasksFromData(tasks);
-}
-
-let archiveCollapsed=false;
-
-function toggleArchiveCollapse(){
-  archiveCollapsed=!archiveCollapsed;
-  const wrap=document.getElementById('taskArchiveWrap');
-  const btn=document.getElementById('archiveToggleBtn');
-  if(wrap)wrap.style.display=archiveCollapsed?'none':'block';
-  if(btn)btn.textContent=archiveCollapsed?'Show':'Hide';
-}
-
-function populateArchiveFilter(archived){
-  const sel=document.getElementById('taskArchiveFilter');
-  if(!sel)return;
-  const prev=sel.value||'';
-  const periods=new Set();
-  archived.forEach(t=>{
-    if(t.doneAt){
-      const d=new Date(t.doneAt);
-      periods.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
-    }
-  });
-  const sorted=[...periods].sort((a,b)=>b.localeCompare(a));
-  sel.innerHTML='<option value="">All time</option>'+sorted.map(p=>{
-    const [y,m]=p.split('-');
-    return `<option value="${p}"${p===prev?' selected':''}>${MONTHS_SHORT[parseInt(m)-1]} ${y}</option>`;
-  }).join('');
-}
-
-function renderTaskArchiveFilter(){
-  const tasks=loadTasks();
-  const archived=tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
-  renderArchiveList(archived);
-}
-
-function renderArchiveList(archived){
-  const sel=document.getElementById('taskArchiveFilter');
-  const filter=sel?sel.value:'';
-  const filtered=filter?archived.filter(t=>{
-    if(!t.doneAt)return false;
-    const d=new Date(t.doneAt);
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`===filter;
-  }):archived;
-  const archiveEl=document.getElementById('taskListArchive');
-  const archiveEmpty=document.getElementById('taskArchiveEmpty');
-  if(!archiveEl)return;
-  archiveEl.innerHTML=filtered.map(t=>taskCard(t)).join('');
-  if(archiveEmpty)archiveEmpty.style.display=filtered.length?'none':'block';
-}
-
-function taskCard(t){
-  const d=n=>new Date(n).toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'});
-  const editing=t._editing;
-  return `<div class="task-item${t.done?' done':''}" id="tcard_${t.id}">
-    <div class="task-check${t.done?' checked':''}" onclick="${t.done?`uncompleteTask('${t.id}')`:`completeTask('${t.id}')`}" title="${t.done?'Reopen':'Mark complete'}"></div>
-    <div class="task-body" style="flex:1">
-      ${editing?`
-        <input type="text" id="tedit_subj_${t.id}" value="${escapeAttr(t.subject)}" style="font-size:14px;font-weight:700;width:100%;margin-bottom:6px"/>
-        <textarea id="tedit_notes_${t.id}" rows="2" style="font-size:13px;width:100%;resize:vertical">${escapeHtml(t.notes||'')}</textarea>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="btn-primary" style="font-size:11px;padding:6px 14px" onclick="saveTaskEdit('${t.id}')">Save</button>
-          <button class="btn-secondary" style="font-size:11px;padding:6px 14px" onclick="cancelTaskEdit('${t.id}')">Cancel</button>
-        </div>`:`
-        <div class="task-subject">${escapeHtml(t.subject)}</div>
-        ${t.notes?`<div class="task-notes">${escapeHtml(t.notes)}</div>`:''}
-        <div class="task-meta">Added ${d(t.createdAt)}${t.doneAt?' · Done '+d(t.doneAt):''}</div>`}
-    </div>
-    <div class="task-actions">
-      ${!editing?`<button class="task-act-btn" onclick="startTaskEdit('${t.id}')" title="Edit"><i class="ti ti-pencil"></i></button>`:''}
-      <button class="task-act-btn del" onclick="deleteTask('${t.id}')" title="Delete"><i class="ti ti-trash"></i></button>
-    </div>
-  </div>`;
-}
-
-function startTaskEdit(id){
-  // Re-render just that card with editing=true
-  const tasks=loadTasks();
-  const t=tasks.find(x=>x.id===id);if(!t)return;
-  const el=document.getElementById('tcard_'+id);
-  if(!el)return;
-  t._editing=true;
-  el.outerHTML=taskCard(t);
-}
-
-function cancelTaskEdit(id){
-  const tasks=loadTasks();
-  const t=tasks.find(x=>x.id===id);if(!t)return;
-  delete t._editing;
-  const el=document.getElementById('tcard_'+id);
-  if(el)el.outerHTML=taskCard(t);
-}
-
-async function saveTaskEdit(id){
-  const subjEl=document.getElementById('tedit_subj_'+id);
-  const notesEl=document.getElementById('tedit_notes_'+id);
-  if(!subjEl)return;
-  const tasks=loadTasks();
-  const t=tasks.find(x=>x.id===id);if(!t)return;
-  t.subject=subjEl.value.trim()||t.subject;
-  t.notes=notesEl?notesEl.value.trim():'';
-  delete t._editing;
-  await saveTasksToDrive(tasks);
-  renderTasksFromData(tasks);
-}
-
-function renderTasksFromData(tasks){
-  const active=tasks.filter(t=>!t.done);
-  const archived=tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||'').localeCompare(a.doneAt||''));
-  const activeEl=document.getElementById('taskListActive');
-  if(!activeEl)return;
-  activeEl.innerHTML=active.map(t=>taskCard(t)).join('');
-  document.getElementById('taskActiveEmpty').style.display=active.length?'none':'block';
-  populateArchiveFilter(archived);
-  renderArchiveList(archived);
-}
-
 // ============== BILLS ==============
 const BILL_FREQUENCIES={
   'one-off':'One-off','weekly':'Weekly','biweekly':'Bi-weekly','monthly':'Monthly',
@@ -3481,6 +3313,7 @@ function openAddBill(){
   document.getElementById('billVariable').checked=false;
   document.getElementById('billDueDate').value=today();
   document.getElementById('billFrequency').value='monthly';
+  document.getElementById('billKeywords').value='';
   document.getElementById('billNotes').value='';
   // Populate selects
   const acctSel=document.getElementById('billAccount');
@@ -3500,6 +3333,7 @@ function openEditBill(id){
   document.getElementById('billVariable').checked=!!b.isVariable;
   document.getElementById('billDueDate').value=b.dueDate||today();
   document.getElementById('billFrequency').value=b.frequency||'monthly';
+  document.getElementById('billKeywords').value=(b.keywords||[]).join(', ');
   document.getElementById('billNotes').value=b.notes||'';
   const acctSel=document.getElementById('billAccount');
   acctSel.innerHTML='<option value="">— Any account —</option>'+state.paymentMethods.map(m=>`<option${m===b.linkedAccount?' selected':''}>${escapeHtml(m)}</option>`).join('');
@@ -3520,12 +3354,13 @@ async function confirmSaveBill(){
   const linkedAccount=document.getElementById('billAccount').value;
   const category=document.getElementById('billCategory').value;
   const notes=document.getElementById('billNotes').value.trim();
+  const keywords=document.getElementById('billKeywords').value.split(',').map(k=>k.trim()).filter(Boolean);
   const editId=document.getElementById('billEditId').value;
   if(editId){
     const idx=state.bills.findIndex(b=>b.id===editId);
-    if(idx>-1)state.bills[idx]={...state.bills[idx],name,amount,isVariable,dueDate,frequency,linkedAccount,category,notes};
+    if(idx>-1)state.bills[idx]={...state.bills[idx],name,amount,isVariable,dueDate,frequency,linkedAccount,category,notes,keywords};
   }else{
-    state.bills.push({id:Date.now().toString(),name,amount,isVariable,dueDate,frequency,linkedAccount,category,notes,status:'unpaid',createdAt:new Date().toISOString()});
+    state.bills.push({id:Date.now().toString(),name,amount,isVariable,dueDate,frequency,linkedAccount,category,notes,keywords,status:'unpaid',createdAt:new Date().toISOString()});
   }
   closeModal('modalBill');
   await saveData(false);renderBills();
@@ -3540,23 +3375,40 @@ function openMarkBillPaid(id){
   const methodSel=document.getElementById('markPaidMethod');
   methodSel.innerHTML='<option value="">—</option>'+state.paymentMethods.map(m=>`<option${m===b.linkedAccount?' selected':''}>${escapeHtml(m)}</option>`).join('');
   document.getElementById('markPaidRef').value='';
+  // Scan recent expenses for a likely match — offer to link instead of double-entering
+  const sugg=document.getElementById('markPaidLinkSuggestion');
+  const match=findExpenseMatchingBill(b,b.isVariable?0:b.amount,today());
+  if(match&&sugg){
+    document.getElementById('markPaidLinkExpId').value=match.id;
+    document.getElementById('markPaidLinkDetails').textContent=`${fmtDate(match.date)} · ${match.description||'(no description)'} · Kshs ${fmtNum(match.amount)}${match.paymentMethod?' · '+match.paymentMethod:''}`;
+    sugg.style.display='block';
+  }else if(sugg){sugg.style.display='none';}
   document.getElementById('modalMarkBillPaid').classList.add('show');
 }
 
-async function confirmMarkBillPaid(){
+async function confirmMarkBillPaid(linkExisting){
   const id=document.getElementById('markPaidBillId').value;
   const b=state.bills.find(x=>x.id===id);if(!b)return;
-  const date=document.getElementById('markPaidDate').value;
-  const amount=parseFloat(document.getElementById('markPaidAmount').value)||b.amount||0;
-  const paymentMethod=document.getElementById('markPaidMethod').value;
-  const refCode=document.getElementById('markPaidRef').value.trim();
-  if(!date||amount<=0){showToast("Date and Amount are required","error");return;}
-  // Log as expense
-  const expId=Date.now().toString();
-  state.expenses.push({
-    id:expId,date,category:b.category||'Other',description:b.name,amount,
-    paymentMethod,txCost:0,refCode,tags:[],location:'',sourceText:'',photoId:'',photoName:'',type:'expense'
-  });
+  let date,amount,expId;
+  if(linkExisting===true){
+    // Link the suggested existing expense — no new entry created
+    expId=document.getElementById('markPaidLinkExpId').value;
+    const e=state.expenses.find(x=>x.id===expId);
+    if(!e){showToast("Linked expense not found","error");return;}
+    date=e.date;amount=e.amount;
+  }else{
+    date=document.getElementById('markPaidDate').value;
+    amount=parseFloat(document.getElementById('markPaidAmount').value)||b.amount||0;
+    const paymentMethod=document.getElementById('markPaidMethod').value;
+    const refCode=document.getElementById('markPaidRef').value.trim();
+    if(!date||amount<=0){showToast("Date and Amount are required","error");return;}
+    // Log as new expense
+    expId=Date.now().toString();
+    state.expenses.push({
+      id:expId,date,category:b.category||'Other',description:b.name,amount,
+      paymentMethod,txCost:0,refCode,tags:[],location:'',sourceText:'',photoId:'',photoName:'',type:'expense'
+    });
+  }
   // Mark bill paid
   const idx=state.bills.findIndex(x=>x.id===id);
   if(idx>-1){
@@ -3576,7 +3428,7 @@ async function confirmMarkBillPaid(){
   }
   closeModal('modalMarkBillPaid');
   await saveData(false);refreshAll();
-  showToast(`${b.name} marked paid — ${fmt(amount)} logged as expense`,"success");
+  showToast(linkExisting===true?`${b.name} marked paid — linked to existing expense`:`${b.name} marked paid — ${fmt(amount)} logged as expense`,"success");
 }
 
 async function deleteBill(id){
@@ -3587,14 +3439,23 @@ async function deleteBill(id){
 
 // SMS Bill matching — called from parseSMS area, checks unpaid bills
 function findMatchingBill(parsed){
-  if(!parsed||!parsed.amount)return null;
+  if(!parsed)return null;
   const unpaid=state.bills.filter(b=>getBillStatus(b)!=='paid');
+  const smsText=(parsed.sourceText||'').toUpperCase();
   let best=null,bestScore=0;
   for(const b of unpaid){
     let score=0;
+    // Keyword match — strongest signal (user-defined per bill)
+    if(Array.isArray(b.keywords)&&b.keywords.length&&smsText){
+      for(const kw of b.keywords){
+        if(kw&&smsText.includes(kw.toUpperCase()))score+=4;
+      }
+    }
     // Amount match
-    if(!b.isVariable&&Math.abs(b.amount-parsed.amount)<1)score+=3;
-    else if(!b.isVariable&&Math.abs(b.amount-parsed.amount)/Math.max(b.amount,1)<0.1)score+=1;
+    if(parsed.amount){
+      if(!b.isVariable&&Math.abs(b.amount-parsed.amount)<1)score+=3;
+      else if(!b.isVariable&&Math.abs(b.amount-parsed.amount)/Math.max(b.amount,1)<0.1)score+=1;
+    }
     // Name/recipient match
     if(parsed.recipient&&b.name){
       const rTokens=parsed.recipient.toUpperCase().split(/\s+/);
@@ -3604,6 +3465,149 @@ function findMatchingBill(parsed){
     if(score>=3&&score>bestScore){best=b;bestScore=score;}
   }
   return best;
+}
+
+// Find an existing expense that likely IS this bill payment (avoid double-entry on manual mark-paid)
+function findExpenseMatchingBill(b,amount,dateStr){
+  const target=amount||b.amount||0;
+  const refDate=new Date((dateStr||today())+'T00:00:00');
+  const nameTokens=(b.name||'').toUpperCase().split(/\s+/).filter(w=>w.length>=4);
+  const kws=(Array.isArray(b.keywords)?b.keywords:[]).map(k=>k.toUpperCase()).filter(Boolean);
+  let best=null,bestScore=0;
+  for(const e of state.expenses){
+    // Skip if already linked to any bill
+    if(state.bills.some(x=>x.linkedExpenseId===e.id))continue;
+    const d=new Date(e.date+'T00:00:00');
+    const daysApart=Math.abs((refDate-d)/(1000*60*60*24));
+    if(daysApart>14)continue; // only look 2 weeks around
+    let score=0;
+    if(target&&Math.abs(e.amount-target)<1)score+=3;
+    else if(target&&Math.abs(e.amount-target)/Math.max(target,1)<0.1)score+=1;
+    const hay=((e.description||'')+' '+(e.sourceText||'')).toUpperCase();
+    for(const kw of kws)if(hay.includes(kw))score+=3;
+    for(const tok of nameTokens)if(hay.includes(tok))score+=2;
+    if(e.category&&b.category&&e.category===b.category)score+=1;
+    if(score>=3&&score>bestScore){best=e;bestScore=score;}
+  }
+  return best;
+}
+
+// ============== INVESTMENT RECONCILE ==============
+// Reconcile an investment account to a statement balance.
+// Gain since last reconcile is distributed across the period per the account's accrual frequency,
+// posted as Investment Returns income entries (one per calendar month touched).
+function openReconcile(name){
+  const balances=computeBalances();
+  const appBal=balances[name]!=null?balances[name]:0;
+  const details=state.accountDetails[name]||{};
+  document.getElementById('reconAcct').value=name;
+  document.getElementById('reconAcctName').textContent=name;
+  document.getElementById('reconAppBal').textContent='Kshs '+fmtNum(appBal);
+  const note=document.getElementById('reconPeriodNote');
+  if(details.lastReconcile){
+    note.textContent=`Last reconciled ${fmtDate(details.lastReconcile)} — gain will be spread from then to today (${details.accrual||'monthly'} accrual).`;
+  }else{
+    note.textContent='First reconcile — the gain will be logged as a single entry dated today, and today becomes the anchor for future reconciles.';
+  }
+  document.getElementById('reconActual').value='';
+  document.getElementById('reconPreview').style.display='none';
+  document.getElementById('modalReconcile').classList.add('show');
+  setTimeout(()=>document.getElementById('reconActual').focus(),100);
+}
+
+function ensureInvestmentReturnsCat(){
+  const all=flattenCats(state.incomeCats);
+  if(!all.some(x=>x.cat==='Investment Returns')){
+    if(!state.incomeCats['Other'])state.incomeCats['Other']=[];
+    state.incomeCats['Other'].push('Investment Returns');
+  }
+}
+
+// Split [startDate, endDate] into calendar-month buckets with day counts
+function monthBuckets(startDate,endDate){
+  const buckets=[]; // {year, month, days, lastDay(ISO)}
+  let cur=new Date(startDate.getTime());
+  cur.setDate(cur.getDate()+1); // period starts the day AFTER last reconcile
+  if(cur>endDate)cur=new Date(endDate.getTime());
+  while(cur<=endDate){
+    const y=cur.getFullYear(),mo=cur.getMonth();
+    const monthEnd=new Date(y,mo+1,0); // last day of this month
+    const sliceEnd=monthEnd<endDate?monthEnd:endDate;
+    const days=Math.round((sliceEnd-cur)/(1000*60*60*24))+1;
+    buckets.push({year:y,month:mo,days,date:`${sliceEnd.getFullYear()}-${String(sliceEnd.getMonth()+1).padStart(2,'0')}-${String(sliceEnd.getDate()).padStart(2,'0')}`});
+    cur=new Date(y,mo+1,1); // 1st of next month
+  }
+  return buckets;
+}
+
+async function confirmReconcile(){
+  const name=document.getElementById('reconAcct').value;
+  const actual=parseFloat(document.getElementById('reconActual').value);
+  if(isNaN(actual)){showToast("Enter the actual balance","error");return;}
+  const balances=computeBalances();
+  const appBal=balances[name]!=null?balances[name]:0;
+  const gain=Math.round((actual-appBal)*100)/100;
+  const details=state.accountDetails[name]||{};
+  const todayStr=today();
+
+  if(Math.abs(gain)<0.01){
+    // Nothing to log — just update the anchor
+    details.lastReconcile=todayStr;
+    state.accountDetails[name]=details;
+    closeModal('modalReconcile');
+    await saveData(false);refreshAll();
+    showToast(`${name} already matches — anchor updated`,"success");
+    return;
+  }
+
+  if(gain<0){
+    closeModal('modalReconcile');
+    showToast("Balance decreased — that's usually a withdrawal. Record it as a Transfer out of "+name+" instead.","error");
+    return;
+  }
+
+  ensureInvestmentReturnsCat();
+  const entries=[];
+  const last=details.lastReconcile?new Date(details.lastReconcile+'T00:00:00'):null;
+  const end=new Date(todayStr+'T00:00:00');
+
+  if(!last||last>=end){
+    // First reconcile (or same-day): single entry dated today
+    entries.push({date:todayStr,amount:gain,label:''});
+  }else{
+    const freq=details.accrual||'monthly';
+    const buckets=monthBuckets(last,end);
+    const totalDays=buckets.reduce((a,b)=>a+b.days,0)||1;
+    if(freq==='annually'||buckets.length===1){
+      // One entry at period end
+      entries.push({date:todayStr,amount:gain,label:''});
+    }else{
+      // daily / weekly / monthly → pro-rata by days, one entry per calendar month
+      let allocated=0;
+      const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      buckets.forEach((b,i)=>{
+        let amt;
+        if(i===buckets.length-1)amt=Math.round((gain-allocated)*100)/100; // remainder avoids rounding drift
+        else{amt=Math.round(gain*(b.days/totalDays)*100)/100;allocated+=amt;}
+        if(amt>0)entries.push({date:b.date,amount:amt,label:` (${MO[b.month]})`});
+      });
+    }
+  }
+
+  const baseId=Date.now();
+  entries.forEach((en,i)=>{
+    state.income.push({
+      id:(baseId+i).toString(),date:en.date,category:'Investment Returns',
+      description:`${name} reconcile gain${en.label}`,amount:en.amount,
+      refCode:'',paymentMethod:name,type:'income'
+    });
+  });
+
+  details.lastReconcile=todayStr;
+  state.accountDetails[name]=details;
+  closeModal('modalReconcile');
+  await saveData(false);refreshAll();
+  showToast(`${name} reconciled — Kshs ${fmtNum(gain)} gain logged${entries.length>1?' across '+entries.length+' months':''}`,"success");
 }
 
 // ============== RECEIVABLES ==============
@@ -3820,6 +3824,7 @@ function openAddAccount(){
   document.getElementById('acctBranch').value='';
   document.getElementById('acctOpenBal').value='';
   document.getElementById('acctNotes').value='';
+  document.getElementById('acctAccrual').value='monthly';
   document.getElementById('acctOpenBalLabel').textContent='Opening Balance (Kshs)';
   document.getElementById('modalAccountTitle').textContent='Add Account';
   document.getElementById('modalAccount').classList.add('show');
@@ -3839,6 +3844,7 @@ function openEditAccount(name){
   document.getElementById('acctBranch').value=details.branch||'';
   document.getElementById('acctOpenBal').value=parseFloat(state.openingBalances[name])||'';
   document.getElementById('acctNotes').value=details.notes||'';
+  document.getElementById('acctAccrual').value=details.accrual||'monthly';
   document.getElementById('acctOpenBalLabel').textContent=`Opening Balance (${currencySymbol(curr)})`;
   document.getElementById('modalAccountTitle').textContent='Edit Account';
   document.getElementById('modalAccount').classList.add('show');
@@ -3861,9 +3867,12 @@ async function confirmSaveAccount(){
   const accountNumber=document.getElementById('acctNumber').value.trim();
   const branch=document.getElementById('acctBranch').value.trim();
   const notes=document.getElementById('acctNotes').value.trim();
+  const accrual=document.getElementById('acctAccrual').value||'monthly';
   const oldName=document.getElementById('acctEditOldName').value;
 
-  const details={type,institution,accountNumber,branch,notes};
+  // Preserve reconcile anchor across edits
+  const prevDetails=oldName?(state.accountDetails[oldName]||{}):{};
+  const details={type,institution,accountNumber,branch,notes,accrual,lastReconcile:prevDetails.lastReconcile||null};
 
   if(oldName){
     const idx=state.paymentMethods.indexOf(oldName);
